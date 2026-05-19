@@ -87,8 +87,12 @@ if ($eventName -eq 'pull_request') {
     $headRef = $env:GITHUB_HEAD_REF
     Write-ActionInfo "PR mode: checking newly added dependencies ($baseRef -> $headRef)"
 
-    # Fetch the dependency diff between base and head
-    $depReviewUri = "https://api.github.com/repos/$OrganizationName/$RepositoryName/dependency-graph/compare/$baseRef...$headRef"
+    # Fetch the dependency diff between base and head.
+    # URL-encode the refs so that branch names containing '/' (e.g. feat/my-branch)
+    # are not misinterpreted as extra path segments by the API router.
+    $baseRefEncoded = [Uri]::EscapeDataString($baseRef)
+    $headRefEncoded = [Uri]::EscapeDataString($headRef)
+    $depReviewUri = "https://api.github.com/repos/$OrganizationName/$RepositoryName/dependency-graph/compare/$baseRefEncoded...$headRefEncoded"
     $depReview = Invoke-GHRestMethod -Method GET -Uri $depReviewUri
 
     # Keep only packages that are being ADDED and already have known vulnerabilities reported
